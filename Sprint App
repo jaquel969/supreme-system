@@ -1,0 +1,171 @@
+import pandas as pd
+import numpy as np
+import datetime
+import os
+
+DATA_FILE = "sprint_data.csv"
+
+
+def load_data():
+    """Load sprint data from CSV or create a new DataFrame."""
+    if os.path.exists(DATA_FILE):
+        return pd.read_csv(DATA_FILE)
+    else:
+        return pd.DataFrame(columns=[
+            "date", "distance_m", "time_s", "speed_mps", "pace_sec_per_100m"
+        ])
+
+
+def save_data(df):
+    df.to_csv(DATA_FILE, index=False)
+
+
+def log_sprint(distance_m, time_s):
+    """Log a sprint session and automatically calculate metrics."""
+    df = load_data()
+
+    speed = distance_m / time_s  # m/s
+    pace = (time_s / distance_m) * 100
+
+    new_row = {
+        "date": datetime.date.today().isoformat(),
+        "distance_m": distance_m,
+        "time_s": time_s,
+        "speed_mps": speed,
+        "pace_sec_per_100m": pace,
+    }
+
+    df = pd.concat([df, pd.DataFrame([new_row])], ignore_index=True)
+    save_data(df)
+
+    print("\nSprint logged successfully!")
+    print(df.tail(1))
+
+
+def show_stats():
+    """Display overall statistics."""
+    df = load_data()
+    if df.empty:
+        print("No sprint data yet.")
+        return
+
+    print("\n=== Sprint Summary ===")
+    print(df)
+
+    avg_speed = df["speed_mps"].mean()
+    avg_pace = df["pace_sec_per_100m"].mean()
+    best_speed = df["speed_mps"].max()
+    best_pace = df["pace_sec_per_100m"].min()
+
+    print("\n=== Overall Stats ===")
+    print(f"Average speed: {avg_speed:.2f} m/s")
+    print(f"Average pace: {avg_pace:.2f} sec/100m")
+    print(f"Best speed: {best_speed:.2f} m/s")
+    print(f"Best pace: {best_pace:.2f} sec/100m")
+
+    # Progress trend
+    if len(df) > 1:
+        speeds = df["speed_mps"].values
+        trend = np.polyfit(np.arange(len(speeds)), speeds, 1)[0]
+
+        if trend > 0:
+            print("📈 You're getting faster!")
+        else:
+            print("📉 Slight slowdown — adjust training.")
+
+
+# -------------------------------
+#      TRAINING SCHEDULE
+# -------------------------------
+
+def generate_schedule():
+    """Generate a 7-day sprint training schedule based on performance."""
+    df = load_data()
+
+    if df.empty:
+        print("\nNot enough data for a personalized schedule.")
+        print("Run at least ONE sprint first.")
+        return
+
+    avg_speed = df["speed_mps"].mean()
+
+    # Adapt difficulty based on past performance
+    if avg_speed < 5:
+        level = "Beginner"
+    elif avg_speed < 7:
+        level = "Intermediate"
+    else:
+        level = "Advanced"
+
+    print("\n=== Your Weekly Sprint Schedule ===")
+    print(f"Training Level: {level}\n")
+
+    if level == "Beginner":
+        schedule = [
+            "Day 1: 4 × 60m at comfortable pace",
+            "Day 2: Rest / light jog",
+            "Day 3: 3 × 80m moderate",
+            "Day 4: Rest",
+            "Day 5: 5 × 40m fast",
+            "Day 6: Light jog / mobility",
+            "Day 7: Optional 100m time trial",
+        ]
+
+    elif level == "Intermediate":
+        schedule = [
+            "Day 1: 5 × 80m at moderate pace",
+            "Day 2: 6 × 60m acceleration work",
+            "Day 3: Rest",
+            "Day 4: 4 × 120m speed endurance",
+            "Day 5: Gym / strength day",
+            "Day 6: 8 × 40m fast technique runs",
+            "Day 7: Optional 150m test",
+        ]
+
+    else:  # Advanced
+        schedule = [
+            "Day 1: 5 × 120m fast",
+            "Day 2: 10 × 60m explosive starts",
+            "Day 3: Strength + plyometrics",
+            "Day 4: 4 × 150m speed endurance",
+            "Day 5: Rest",
+            "Day 6: 6 × 80m max velocity",
+            "Day 7: 200m test (controlled)",
+        ]
+
+    # Print schedule
+    for day in schedule:
+        print(day)
+
+
+def menu():
+    while True:
+        print("\n=== Sprint Tracker Menu ===")
+        print("1. Log a sprint")
+        print("2. View stats")
+        print("3. Get weekly training schedule")
+        print("4. Exit")
+
+        choice = input("Choose an option: ").strip()
+
+        if choice == "1":
+            distance = float(input("Distance (meters): "))
+            time_s = float(input("Time (seconds): "))
+            log_sprint(distance, time_s)
+
+        elif choice == "2":
+            show_stats()
+
+        elif choice == "3":
+            generate_schedule()
+
+        elif choice == "4":
+            print("Goodbye!")
+            break
+
+        else:
+            print("Invalid choice, try again.")
+
+
+if __name__ == "__main__":
+    menu()
